@@ -1,166 +1,171 @@
-# https://peps.python.org/pep-0517/
-[build-system]
-requires = ["hatchling", "hatch-vcs"]
-build-backend = "hatchling.build"
+[project]
+authors = [{name = "Loïc Sauteur", email = "loic.sauteur@unibas.ch"}]
+dependencies = ["bioio-bioformats>=3.0.0,<4", "dask-image>=2026.5.0,<2027", "dask-jobqueue>=0.9.0,<0.10", "cellpose[all]>=4.2.1.1,<5"]
+name = "iob-ia"
+requires-python = "==3.12.*" # was ">=3.10"
+dynamic = ["version"]
+license = "BSD-3-Clause"
 
-# https://hatch.pypa.io/latest/config/metadata/
+[build-system]
+build-backend = "hatchling.build"
+requires = ["hatchling", "hatch-vcs"]
+
 [tool.hatch.version]
 source = "vcs"
 
-# read more about configuring hatch at:
-# https://hatch.pypa.io/latest/config/build/
 [tool.hatch.build.targets.wheel]
-only-include = ["src"]
-sources = ["src"]
+packages = ["src/iob_ia"]
 
-# Allow to install dependencies directly from github
-[tool.hatch.metadata]
-allow-direct-references = true
-
-# https://peps.python.org/pep-0621/
-[project]
-name = "iob-ia"
-dynamic = ["version"]
-description = "Package for image analysis."
-readme = "README.md"
-requires-python = ">=3.10"
-license = { text = "BSD-3-Clause" }
-authors = [{ name = "Loïc Sauteur", email = "loic.sauteur@unibas.ch" }]
-# https://pypi.org/classifiers/
-classifiers = [
-    "Development Status :: 3 - Alpha",
-    "License :: OSI Approved :: BSD License",
-    "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13",
-    "Typing :: Typed",
-]
-# add your package dependencies here
-dependencies = [
-    'napari[pyqt6, optional]==0.6.4',  # basically napari[all], but with pyqt6 (which cellpose gui uses) instead of pyqt5
-    'bioio-bioformats==1.3.0',
-    'bioio==3.0.0',
-    'bioio-nd2==1.4.0',
-    'bioio-ome-tiff==1.4.0',  # for ome-tiff writer
-    'cellpose[all]==4.0.6', # [all], also installs the distributed_segmentation dependencies
-    'dask_image', # for cellpose distributed
-    'dask_jobqueue', # for cellpose distributed
-    'bokeh', # for cellpose distributed and dask (localhost when segmenting)
-    'notebook==7.3.2',
-    # install the label filter plugin from specific branch
-    # 'napari-filter-labels-by-prop@git+https://github.com/loicsauteur/napari-filter-labels-by-prop@ProjectedProps',
-    'napari-filter-labels-by-prop',
-    'numpy==1.26.4',
-    'scikit-image==0.22.0',
-    'scipy==1.15.1',
+[tool.pixi.workspace]
+channels = ["conda-forge", "pytorch", "nvidia"]
+platforms = [
+    "osx-arm64",
+    { subdir = "win-64", cuda = "12.6" },
+    { subdir = "linux-64", cuda = "12.6" },
 ]
 
-# https://peps.python.org/pep-0621/#dependencies-optional-dependencies
-# "extras" (e.g. for `pip install .[test]`)
-[project.optional-dependencies]
-# add dependencies used for testing here
-test = [
-    "pytest",
-    "pytest-cov",
-    "scyjava", # fixme: not sure if needed also as normal dependency
-]
-# add anything else you like to have in your dev environment here
-dev = [
-    "ipython",
-    "pdbpp",  # https://github.com/pdbpp/pdbpp
-    "pre-commit",
-    "rich",  # https://github.com/Textualize/rich
-    "ruff",
-]
+[tool.pixi.environments]
+default = { solve-group = "default" }
+dev = { features = ["dev"], solve-group = "default"}
 
-[project.urls]
-homepage = "https://github.com/loicsauteur/iob-ia"
-repository = "https://github.com/loicsauteur/iob-ia"
+[tool.pixi.pypi-dependencies]
+iob-ia = { path = ".", editable = true }
 
-# Entry points
-# https://peps.python.org/pep-0621/#entry-points
-# same as console_scripts entry point
-# [project.scripts]
-# iob-ia-cli = "iob_ia:main_cli"
+[tool.pixi.dependencies]
+python = "3.12.*"
+libopencv = { version = "*", build = "headless*" }
+py-opencv = ">=4.13.0,<6"
+bokeh = ">=3.10.2,<4"
+napari = ">=0.7.0,<0.8"
+notebook = ">=7.7.0,<8"
+numpy = ">=2.5.5,<3"
+pandas = ">=3.1.2,<4"
+pyqt6 = ">=6.11.0,<7"
+scikit-image = ">=0.26.0,<0.27"
+scipy = ">=1.18.1,<2"
+bioio = ">=4.0.2,<5"
+bioio-nd2 = ">=3.0.2,<4"
+bioio-ome-tiff = ">=2.0.2,<3"
+hatch = "*"
+hatch-vcs = "*"
 
-# [project.entry-points."some.group"]
-# tomatoes = "iob_ia:main_tomatoes"
+# Torch for osx from conda, not pypi
+[tool.pixi.target.linux-64.dependencies]
+pytorch-gpu = "*"
+torchvision = "*"
+
+[tool.pixi.target.win-64.dependencies]
+pytorch-gpu = "*"
+torchvision = "*"
+
+[tool.pixi.target.osx-arm64.dependencies]
+pytorch     = "*"
+torchvision = "*"
+
+# Dev env dependencies
+[tool.pixi.feature.dev.dependencies]
+pytest = ">=9.0.2,<10"
+pytest-cov = ">=6.0"
+ruff = ">=0.11"
+#pre-commit = ">=4.2"
+black = ">=26.3.1,<27"
+typos = ">=1.47, <2"
+
+[tool.pixi.feature.dev.pypi-dependencies]
+ty = "*"
 
 [tool.black]
 line-length = 79
-target-version = ['py38', 'py39', 'py310']
+target-version = ["py39", "py310", "py311"]
 
-# https://docs.astral.sh/ruff
 [tool.ruff]
 line-length = 79
-target-version = "py39"
-src = ["src"]
-fix = true
 
-# https://docs.astral.sh/ruff/rules
 [tool.ruff.lint]
-pydocstyle = { convention = "numpy" }
 select = [
-    "E",    # style errors
-    "W",    # style warnings
-    "F",    # flakes
-    "D",    # pydocstyle
-    "D417", # Missing argument descriptions in Docstrings
-    "I",    # isort
-    "UP",   # pyupgrade
-    "C4",   # flake8-comprehensions
-    "B",    # flake8-bugbear
-    "A001", # flake8-builtins
-    "RUF",  # ruff-specific rules
-    "TCH",  # flake8-type-checking
-    "TID",  # flake8-tidy-imports
+    "B",  # bugbear
+    # enable pydocstyle
+    "D",  # pydocstyle
+    "D212", # summary lines must be on the first physical line of the docstring
+    "D401", # imperative mood for all docstrings
+    "D415", # summary line has to end in a punctuation mark
+    "D417", # require documentation for *all* function parameters
+    "E",  # pycodestyle errors
+    "F",  # pyflakes
+    "I",  # isort
+    "N",  # pep8-naming conventions
+    "W",  # pycodestyle warnings
+    "C4", # comprehensions
+    "PL", # pylint
+    "PT", # flake8-pytest-style
+    "PIE", # misc lints
+    "PYI", # flake8-pyi
+    "TID", # tidy imports
+    "TCH", # type-checking imports
+    "RUF", # Ruff-specific rules
+    "RSE", # flake8-raise
+    "ICN001", # unconventional-import-alias
 ]
 ignore = [
-    "D401", # First line should be in imperative mood (remove to opt in)
-    "D100", # Missing docstring in public module
-    "UP006", # type annotations (get it when using typing.Dict)
+    "N806", # Non-lowercase variable in function
+    "PLR0911", # Too many returns
+    "PLR0912", # Too many branches
+    "PLR0913", # Too many arguments to function call
+    "PLR0914", # Too many locals
+    "PLR0915", # Too many statements
+    "PLR1702", # Too many nested-blocks
+    "PLR2004", # Magic value used in comparison
+    "E741", # Ambiguous variable name, e.g.: `l`
+    "PLC0415", # `import` should be at the top-level of a file
     "E501", # line too long. let black handle this
+    "E203", # white spaces, let black handle it.
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*.py" = ["D", "S"]
+"__init__.py" = [
+    "D104", # undocumented-public-package
+    "F401", # unused-import
+    "F403", # undefined-local-with-import-star
+]
+"**/app.py" = [
+    "D100", # undocumented-public-module
+    # "D103", # undocumented-public-function
+] # Ignore missing docstring for app.py files
+"**/distortion_uniformity/app.py" = [
+    "D103", # undocumented-public-function
+] # Only in this file, because: def card_uni_2_dates()
 
-# https://docs.astral.sh/ruff/formatter/
-[tool.ruff.format]
-docstring-code-format = true
-skip-magic-trailing-comma = false  # default is false
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
 
-# https://docs.pytest.org/
-[tool.pytest.ini_options]
-minversion = "7.0"
-testpaths = ["tests"]
-filterwarnings = ["error"]
+[tool.ty.rules]
+# See here: https://docs.astral.sh/ty/rules/#rule-levels
+invalid-argument-type = "warn" # shiny reactive values setting causes this
+not-subscriptable = "warn" #
+unresolved-attribute = "warn" # thrown by omero API
 
 # https://coverage.readthedocs.io/
-[tool.coverage.report]
-show_missing = true
-exclude_lines = [
-    "pragma: no cover",
-    "if TYPE_CHECKING:",
-    "@overload",
-    "except ImportError",
-    "\\.\\.\\.",
-    "raise NotImplementedError()",
-    "pass",
-]
+# [tool.coverage.report]
+# show_missing = true
+# exclude_lines = [
+#     "pragma: no cover",
+#     "if TYPE_CHECKING:",
+#     "@overload",
+#     "except ImportError",
+#     "\\.\\.\\.",
+#     "raise NotImplementedError()",
+#     "pass",
+# ]
 
-[tool.coverage.run]
-source = ["iob_ia"]
+# [tool.coverage.run]
+# source = ["iob_ia"]
 
 # https://github.com/mgedmin/check-manifest#configuration
 # add files that you want check-manifest to explicitly ignore here
 # (files that are in the repo but shouldn't go in the package)
-[tool.check-manifest]
-ignore = [
-    ".pre-commit-config.yaml",
-    ".ruff_cache/**/*",
-    "tests/**/*",
-]
+# [tool.check-manifest]
+# ignore = [
+#     ".pre-commit-config.yaml",
+#     ".ruff_cache/**/*",
+#     "tests/**/*",
+# ]

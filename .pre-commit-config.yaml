@@ -1,34 +1,60 @@
-# enable pre-commit.ci at https://pre-commit.ci/
-# it adds:
-# 1. auto fixing pull requests
-# 2. auto updating the pre-commit configuration
-ci:
-  autoupdate_schedule: monthly
-  autofix_commit_msg: "style(pre-commit.ci): auto fixes [...]"
-  autoupdate_commit_msg: "ci(pre-commit.ci): autoupdate"
-
+exclude: '.pixi/'
 repos:
-  # Changed to be more similar to napari's pre-commit
-  - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v5.0.0
-    hooks:
-      - id: check-docstring-first
-      - id: end-of-file-fixer
-      - id: trailing-whitespace
-        exclude: ^\.napari-hub/.*
-      - id: check-yaml # checks for correct yaml syntax for github actions ex.
+- repo: https://github.com/pre-commit/pre-commit-hooks
+  rev: v6.0.0
+  hooks:
+    - id: check-docstring-first
+    - id: check-yaml
+    - id: check-toml
+      exclude: "{{cookiecutter.package_name}}/pyproject.toml"
+    - id: end-of-file-fixer
+    - id: trailing-whitespace
 
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.9.0
-    hooks:
-      - id: ruff
-  - repo: https://github.com/psf/black
-    rev: 24.10.0
-    hooks:
-      - id: black
-  # https://mypy.readthedocs.io/en/stable/
-  # you may wish to add this as well!
-  # - repo: https://github.com/pre-commit/mirrors-mypy
-  #   rev: v1.9.0
-  #   hooks:
-  #     - id: mypy
+- repo: local
+  hooks:
+  # - id: black
+  #   name: black
+  #   stages: [pre-commit, pre-push]
+  #   language: system
+  #   entry: pixi run black
+  #   types: [python]
+  #   pass_filenames: false
+
+  - id: ruff-format
+    name: ruff-format
+    stages: [pre-commit, pre-push]
+    language: system
+    entry: pixi run fmt
+    types: [python]
+    pass_filenames: false
+
+  - id: ruff-check
+    name: ruff-check
+    stages: [pre-commit, pre-push]
+    language: system
+    entry: pixi run lint
+    types: [python]
+    pass_filenames: false
+
+  - id: ty
+    name: ty
+    stages: [pre-commit, pre-push]
+    language: system
+    entry: pixi run types
+    types: [python]
+    pass_filenames: false
+
+  - id: typos
+    name: typos
+    stages: [pre-commit, pre-push]
+    language: system
+    entry: pixi run spell
+    pass_filenames: false
+
+  - id: pytest
+    name: pytest
+    stages: [pre-commit, pre-push]
+    language: system
+    entry: pixi run test
+    types: [python]
+    pass_filenames: false
